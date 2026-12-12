@@ -20,10 +20,24 @@ public partial class MotionPlayer : MotionPlayerBase
         return -1;
     }
 
-    void PlaySequenceState(int index)
+    void PlaySequenceState(int index, AnimationState previous = null)
     {
         PlayState(index, true, false);
-        _states[index].clipPlayable.SetDone(false);
+        AnimationState current = _states[index];
+        current.clipPlayable.SetDone(false);
+
+        if (previous == null || previous == current || sequenceFadeTime <= 0f)
+            return;
+
+        float fadeTime = sequenceFadeTime;
+        if (current.speed != 0f)
+            fadeTime = Mathf.Min(fadeTime, current.duration / Mathf.Abs(current.speed));
+
+        // PlayState paused the outgoing clip. Keep its last pose in the mixer while the next clip plays.
+        previous.SetWeight(1f);
+        previous.SetFade(0f, fadeTime);
+        current.SetWeight(0f);
+        current.SetFade(1f, fadeTime);
     }
 
     bool HasSequenceStateEnded(AnimationState state)
@@ -50,7 +64,7 @@ public partial class MotionPlayer : MotionPlayerBase
             next = FindSequenceStateIndex(0);
 
         if (next >= 0) {
-            PlaySequenceState(next);
+            PlaySequenceState(next, state);
             return;
         }
 

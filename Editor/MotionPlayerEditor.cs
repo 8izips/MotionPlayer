@@ -9,6 +9,7 @@ public class MotionPlayerEditor : Editor
     SerializedProperty playOnAwakeProperty;
     SerializedProperty deactivateOnEndProperty;
     SerializedProperty playSequenceProperty;
+    SerializedProperty sequenceFadeTimeProperty;
     SerializedProperty loopSequenceProperty;
     SerializedProperty stateProperty;
     ReorderableList states;
@@ -20,6 +21,7 @@ public class MotionPlayerEditor : Editor
         playOnAwakeProperty = serializedObject.FindProperty("playOnAwake");
         deactivateOnEndProperty = serializedObject.FindProperty("deactivateOnEnd");
         playSequenceProperty = serializedObject.FindProperty("playSequence");
+        sequenceFadeTimeProperty = serializedObject.FindProperty(nameof(MotionPlayer.sequenceFadeTime));
         loopSequenceProperty = serializedObject.FindProperty("loopSequence");
         stateProperty = serializedObject.FindProperty("_states");
 
@@ -38,7 +40,17 @@ public class MotionPlayerEditor : Editor
         EditorGUILayout.BeginVertical("Box");
         EditorGUILayout.PropertyField(playOnAwakeProperty, new GUIContent("Play On Awake"));
         EditorGUILayout.PropertyField(deactivateOnEndProperty, new GUIContent("Deactivate On End"));
-        EditorGUILayout.PropertyField(playSequenceProperty, new GUIContent("Play Sequence", "Play registered states in order on automatic or Inspector playback."));
+        Rect sequenceRect = EditorGUILayout.GetControlRect();
+        Rect toggleRect = sequenceRect;
+        toggleRect.width = Mathf.Min(EditorGUIUtility.labelWidth + 18f, sequenceRect.width * 0.55f);
+        float labelWidth = EditorGUIUtility.labelWidth;
+        EditorGUIUtility.labelWidth = toggleRect.width - 18f;
+        EditorGUI.PropertyField(toggleRect, playSequenceProperty, new GUIContent("Play Sequence", "Play registered states in order on automatic or Inspector playback."));
+        sequenceRect.xMin = toggleRect.xMax + 6f;
+        EditorGUIUtility.labelWidth = 64f;
+        using (new EditorGUI.DisabledScope(!playSequenceProperty.boolValue))
+            EditorGUI.PropertyField(sequenceRect, sequenceFadeTimeProperty, new GUIContent("Fade Time", "Seconds to blend between sequence states. Zero switches immediately."));
+        EditorGUIUtility.labelWidth = labelWidth;
         if (playSequenceProperty.boolValue) {
             EditorGUI.indentLevel++;
             EditorGUILayout.PropertyField(loopSequenceProperty, new GUIContent("Loop Sequence", "Repeat the entire sequence."));

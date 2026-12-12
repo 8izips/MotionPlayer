@@ -3,6 +3,7 @@ using UnityEngine;
 public partial class MotionPlayer : MotionPlayerBase
 {
     public bool playSequence = false;
+    [Min(0f)] public float sequenceFadeTime = 0f;
     public bool loopSequence = false;
 
     public bool IsSequencePlaying { get { return _sequencePlaying && IsPlaying(); } }
@@ -30,6 +31,16 @@ public partial class MotionPlayer : MotionPlayerBase
 
         _sequencePlaying = false;
         unchecked { _sequenceVersion++; }
+
+        // Leave only the current pose active, even if Stop interrupts a transition.
+        for (int i = 0; i < StateCount; i++) {
+            AnimationState state = _states[i];
+            if (state == null || !state.fading || !state.IsPlayable)
+                continue;
+
+            state.SetWeight(state.targetWeight);
+            state.ResetFade();
+        }
     }
 
     public AnimationState GetState(string stateName)

@@ -112,6 +112,8 @@ A negative speed starts from the end of the clip and uses time `0` as the playba
 
 In the MotionPlayer Inspector, enable **Play Sequence** to play the States list in order. **Loop Sequence** is shown only when Play Sequence is enabled and repeats the entire list. Both options are off by default.
 
+Set **Fade Time** beside **Play Sequence** to blend from the outgoing clip's final pose into the next clip. For example, use `0.2` for a 200 ms fade. The default of `0` switches immediately. The fade also applies when the sequence wraps to a different state. It is capped at the incoming clip's playback duration. The first state starts immediately, and a single repeating state restarts without a fade. You can also set `motionPlayer.sequenceFadeTime` in seconds before calling `PlaySequence()`.
+
 With **Play On Awake** enabled, the configured sequence starts whenever the component is enabled. With Play On Awake disabled, use the Inspector's Play button in Play Mode or call `PlaySequence()` from code. The Inspector's Play button also uses the sequence settings. Changing the toggles alone does not restart or modify a running sequence; the settings are applied the next time playback is started through one of these Inspector-controlled paths. If no valid state is available, sequence playback does not start.
 
 The script APIs retain their existing behavior: parameterless `Play()` / `Resume()` control the graph, while `PlaySequence()` explicitly starts a sequence.
@@ -122,7 +124,7 @@ motionPlayer.PlaySequence(loop: true); // Repeat the entire sequence.
 motionPlayer.CancelSequence();        // Keep playing the current state normally.
 ```
 
-`PlaySequence` starts at the first playable state in the States list and advances in list order with immediate transitions. It returns `false` when no playable state with a positive duration is available. Looping clips play one cycle per visit; negative speeds play in reverse, and a speed of zero waits until playback resumes.
+`PlaySequence` starts at the first playable state in the States list and advances in list order. It returns `false` when no playable state with a positive duration is available. Looping clips play one cycle per visit. Negative speeds play in reverse, and a speed of zero waits until playback resumes.
 
 When a non-repeating sequence finishes, the graph is paused at the final playback boundary (or the GameObject is deactivated if `deactivateOnEnd` is enabled). Existing non-looping state end callbacks are still invoked; looping states retain their existing callback behavior. Intermediate states do not trigger deactivation.
 
