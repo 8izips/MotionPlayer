@@ -5,11 +5,69 @@ public partial class MotionPlayer : MotionPlayerBase
 {
     bool _statesInitialized = false;
 
+    bool _sequencePlaying;
+    bool _sequenceLoop;
+    int _sequenceVersion;
+
+    int FindSequenceStateIndex(int startIndex)
+    {
+        for (int i = startIndex; i < StateCount; i++) {
+            AnimationState state = _states[i];
+            if (state != null && state.IsPlayable && state.duration > 0.0f)
+                return i;
+        }
+
+        return -1;
+    }
+
+    void PlaySequenceState(int index)
+    {
+        PlayState(index, true, false);
+        _states[index].clipPlayable.SetDone(false);
+    }
+
+    bool HasSequenceStateEnded(AnimationState state)
+    {
+        // Looping clips advance after one cycle; a zero speed waits for playback to resume.
+        if (state.speed > 0.0f)
+            return state.time >= state.duration;
+        if (state.speed < 0.0f)
+            return state.time <= 0.0f;
+        return false;
+    }
+
+    void AdvanceSequence(int index, AnimationState state)
+    {
+        int version = _sequenceVersion;
+        state.TryInvokeEndCallback();
+
+        // End callbacks may interrupt or replace the sequence.
+        if (!_sequencePlaying || _sequenceVersion != version)
+            return;
+
+        int next = FindSequenceStateIndex(index + 1);
+        if (next < 0 && _sequenceLoop)
+            next = FindSequenceStateIndex(0);
+
+        if (next >= 0) {
+            PlaySequenceState(next);
+            return;
+        }
+
+        CancelSequence();
+        state.SetStateTime(state.speed < 0.0f ? 0.0f : state.duration);
+        if (deactivateOnEnd)
+            gameObject.SetActive(false);
+        else
+            base.Pause();
+    }
+
     public override void Init()
     {
         if (_statesInitialized && _initialized && _graph.IsValid() && _playable != null)
             return;
 
+        CancelSequence();
         base.Init();
         CreateAnimationPlayableOutput();
         _InitStates();
@@ -62,6 +120,15 @@ public partial class MotionPlayer : MotionPlayerBase
                 continue;
 
             state.time = (float)state.clipPlayable.GetTime();
+            if (_sequencePlaying && i == CurStateIndex) {
+                if (HasSequenceStateEnded(state)) {
+                    AdvanceSequence(i, state);
+                    return;
+                }
+
+                continue;
+            }
+
             if (state.TryInvokeEndCallback() && deactivateOnEnd && i == CurStateIndex) {
                 gameObject.SetActive(false);
                 return;
@@ -71,6 +138,7 @@ public partial class MotionPlayer : MotionPlayerBase
 
     protected override void OnStopped()
     {
+        CancelSequence();
         if (_states == null)
             return;
 

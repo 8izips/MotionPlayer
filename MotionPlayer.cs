@@ -2,6 +2,33 @@ using UnityEngine;
 
 public partial class MotionPlayer : MotionPlayerBase
 {
+    public bool IsSequencePlaying { get { return _sequencePlaying && IsPlaying(); } }
+
+    // Play every valid state once, in the order in which it is registered.
+    public bool PlaySequence(bool loop = false)
+    {
+        Init();
+        int index = FindSequenceStateIndex(0);
+        if (index < 0)
+            return false;
+
+        CancelSequence();
+        _sequenceLoop = loop;
+        _sequencePlaying = true;
+        PlaySequenceState(index);
+        return true;
+    }
+
+    // Leave the current state playing normally, without advancing to the next state.
+    public void CancelSequence()
+    {
+        if (!_sequencePlaying)
+            return;
+
+        _sequencePlaying = false;
+        unchecked { _sequenceVersion++; }
+    }
+
     public AnimationState GetState(string stateName)
     {
         return _GetState(_GetStateIndex(stateName));
@@ -31,16 +58,21 @@ public partial class MotionPlayer : MotionPlayerBase
 
     public int AddState(string stateName, AnimationClip animClip)
     {
-        return _AddState(stateName, animClip);
+        int index = _AddState(stateName, animClip);
+        if (index >= 0)
+            CancelSequence();
+        return index;
     }
 
     public void RemoveState(string stateName)
     {
-        _RemoveState(_GetStateIndex(stateName));
+        RemoveState(_GetStateIndex(stateName));
     }
 
     public void RemoveState(int index)
     {
+        if (IsStateIndexInRange(index))
+            CancelSequence();
         _RemoveState(index);
     }
 
@@ -58,6 +90,7 @@ public partial class MotionPlayer : MotionPlayerBase
         if (state.clip == animClip)
             return true;
 
+        CancelSequence();
         bool wasEnabled = state.enable;
         float weight = state.weight;
 
@@ -93,10 +126,18 @@ public partial class MotionPlayer : MotionPlayerBase
 
     public void Play(int index, bool restart)
     {
+        PlayState(index, restart, true);
+    }
+
+    void PlayState(int index, bool restart, bool cancelSequence)
+    {
         Init();
         AnimationState targetState = _GetState(index);
         if (targetState == null || !targetState.IsPlayable)
             return;
+
+        if (cancelSequence)
+            CancelSequence();
 
         if (restart)
             targetState.SetStateTime(targetState.GetPlaybackStartTime());
@@ -155,6 +196,7 @@ public partial class MotionPlayer : MotionPlayerBase
         if (targetState == null || !targetState.IsPlayable)
             return;
 
+        CancelSequence();
         if (fadeTime <= 0.0f) {
             Play(index);
             return;
@@ -211,6 +253,7 @@ public partial class MotionPlayer : MotionPlayerBase
         if (state == null || !state.IsPlayable)
             return;
 
+        CancelSequence();
         targetWeight = Mathf.Clamp01(targetWeight);
         if (!state.enable) {
             state.SetStateTime(state.GetPlaybackStartTime());
@@ -239,6 +282,8 @@ public partial class MotionPlayer : MotionPlayerBase
         if (state == null || !state.IsPlayable)
             return;
 
+        if (index == CurStateIndex)
+            CancelSequence();
         state.SetEnable(false);
         state.SetWeight(0.0f);
         state.ResetFade();
@@ -256,6 +301,8 @@ public partial class MotionPlayer : MotionPlayerBase
         if (state == null || !state.IsPlayable)
             return;
 
+        if (index == CurStateIndex)
+            CancelSequence();
         state.SetEnable(false);
         state.SetWeight(0.0f);
         state.ResetFade();
@@ -268,6 +315,7 @@ public partial class MotionPlayer : MotionPlayerBase
         if (_states == null)
             return;
 
+        CancelSequence();
         for (int i = 0; i < _states.Length; i++)
             _states[i]?.SetStateTime(time);
     }
@@ -285,7 +333,10 @@ public partial class MotionPlayer : MotionPlayerBase
     public void Rewind(int stateIndex)
     {
         AnimationState state = _GetState(stateIndex);
-        if (state != null)
+        if (state != null) {
+            if (stateIndex == CurStateIndex)
+                CancelSequence();
             state.SetStateTime(0.0f);
+        }
     }
 }

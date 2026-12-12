@@ -20,6 +20,7 @@ The smallest player for a single `AnimationClip`.
 The standard lightweight player for multiple clips.
 
 - Play / Pause / Resume / Stop / Rewind
+- Sequential playback of registered states, with optional repeat
 - CrossFade and Blend
 - Normalized-time playback
 - Reverse playback with negative speed
@@ -106,6 +107,20 @@ motionPlayer.Play("Door");
 ```
 
 A negative speed starts from the end of the clip and uses time `0` as the playback end.
+
+### Sequential playback
+
+```csharp
+motionPlayer.PlaySequence();           // Play all registered states once.
+motionPlayer.PlaySequence(loop: true); // Repeat the entire sequence.
+motionPlayer.CancelSequence();        // Keep playing the current state normally.
+```
+
+`PlaySequence` starts at the first playable state in the States list and advances in list order with immediate transitions. It returns `false` when no playable state with a positive duration is available. Looping clips play one cycle per visit; negative speeds play in reverse, and a speed of zero waits until playback resumes.
+
+When a non-repeating sequence finishes, the graph is paused at the final playback boundary (or the GameObject is deactivated if `deactivateOnEnd` is enabled). Existing non-looping state end callbacks are still invoked; looping states retain their existing callback behavior. Intermediate states do not trigger deactivation.
+
+Use parameterless `Pause()` / `Resume()` to pause and resume the sequence. `IsSequencePlaying` is false while the graph is paused. Explicit state Play, CrossFade, Blend, state-list or clip changes, current-state Stop / Pause / Rewind, and global Stop / Rewind cancel the sequence. This API is available on `MotionPlayer`, not on `MotionPlayerSingle` or `MotionPlayerLayered`.
 
 ## Layered usage
 
