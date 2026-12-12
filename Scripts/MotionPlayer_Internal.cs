@@ -62,6 +62,14 @@ public partial class MotionPlayer : MotionPlayerBase
             base.Pause();
     }
 
+    protected override void OnPlayOnAwake()
+    {
+        if (playSequence)
+            PlaySequence(loopSequence);
+        else
+            base.OnPlayOnAwake();
+    }
+
     public override void Init()
     {
         if (_statesInitialized && _initialized && _graph.IsValid() && _playable != null)

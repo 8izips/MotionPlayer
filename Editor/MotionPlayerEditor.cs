@@ -8,6 +8,8 @@ public class MotionPlayerEditor : Editor
     MotionPlayer instance;
     SerializedProperty playOnAwakeProperty;
     SerializedProperty deactivateOnEndProperty;
+    SerializedProperty playSequenceProperty;
+    SerializedProperty loopSequenceProperty;
     SerializedProperty stateProperty;
     ReorderableList states;
     bool playDetailFoldOpened = false;
@@ -17,6 +19,8 @@ public class MotionPlayerEditor : Editor
         instance = (MotionPlayer)target;
         playOnAwakeProperty = serializedObject.FindProperty("playOnAwake");
         deactivateOnEndProperty = serializedObject.FindProperty("deactivateOnEnd");
+        playSequenceProperty = serializedObject.FindProperty("playSequence");
+        loopSequenceProperty = serializedObject.FindProperty("loopSequence");
         stateProperty = serializedObject.FindProperty("_states");
 
         states = new ReorderableList(serializedObject, stateProperty, true, true, true, true);
@@ -34,6 +38,12 @@ public class MotionPlayerEditor : Editor
         EditorGUILayout.BeginVertical("Box");
         EditorGUILayout.PropertyField(playOnAwakeProperty, new GUIContent("Play On Awake"));
         EditorGUILayout.PropertyField(deactivateOnEndProperty, new GUIContent("Deactivate On End"));
+        EditorGUILayout.PropertyField(playSequenceProperty, new GUIContent("Play Sequence", "Play registered states in order on automatic or Inspector playback."));
+        if (playSequenceProperty.boolValue) {
+            EditorGUI.indentLevel++;
+            EditorGUILayout.PropertyField(loopSequenceProperty, new GUIContent("Loop Sequence", "Repeat the entire sequence."));
+            EditorGUI.indentLevel--;
+        }
 
         if (Application.isPlaying)
             StateOnPlay();
@@ -131,8 +141,14 @@ public class MotionPlayerEditor : Editor
         EditorGUILayout.LabelField("Play Mode", EditorStyles.boldLabel);
 
         EditorGUILayout.BeginHorizontal();
-        if (GUILayout.Button("Play"))
-            instance.Play();
+        if (GUILayout.Button("Play")) {
+            if (playSequenceProperty.boolValue)
+                instance.PlaySequence(loopSequenceProperty.boolValue);
+            else {
+                instance.CancelSequence();
+                instance.Play();
+            }
+        }
         if (GUILayout.Button("Stop"))
             instance.Stop();
         EditorGUILayout.EndHorizontal();

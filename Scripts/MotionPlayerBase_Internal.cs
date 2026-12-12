@@ -53,7 +53,12 @@ public abstract partial class MotionPlayerBase : MonoBehaviour
     {
         Init();
         if (playOnAwake)
-            Play();
+            OnPlayOnAwake();
+    }
+
+    protected virtual void OnPlayOnAwake()
+    {
+        Play();
     }
 
     void OnDisable()

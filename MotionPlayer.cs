@@ -2,6 +2,9 @@ using UnityEngine;
 
 public partial class MotionPlayer : MotionPlayerBase
 {
+    public bool playSequence = false;
+    public bool loopSequence = false;
+
     public bool IsSequencePlaying { get { return _sequencePlaying && IsPlaying(); } }
 
     // Play every valid state once, in the order in which it is registered.

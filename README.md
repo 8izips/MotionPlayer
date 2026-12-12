@@ -110,6 +110,12 @@ A negative speed starts from the end of the clip and uses time `0` as the playba
 
 ### Sequential playback
 
+In the MotionPlayer Inspector, enable **Play Sequence** to play the States list in order. **Loop Sequence** is shown only when Play Sequence is enabled and repeats the entire list. Both options are off by default.
+
+With **Play On Awake** enabled, the configured sequence starts whenever the component is enabled. With Play On Awake disabled, use the Inspector's Play button in Play Mode or call `PlaySequence()` from code. The Inspector's Play button also uses the sequence settings. Changing the toggles alone does not restart or modify a running sequence; the settings are applied the next time playback is started through one of these Inspector-controlled paths. If no valid state is available, sequence playback does not start.
+
+The script APIs retain their existing behavior: parameterless `Play()` / `Resume()` control the graph, while `PlaySequence()` explicitly starts a sequence.
+
 ```csharp
 motionPlayer.PlaySequence();           // Play all registered states once.
 motionPlayer.PlaySequence(loop: true); // Repeat the entire sequence.
